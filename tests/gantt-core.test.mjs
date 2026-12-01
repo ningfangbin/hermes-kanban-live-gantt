@@ -67,6 +67,23 @@ test('splitDuration — d/h/m/s parts for done-bar tooltip durations', () => {
   assert.deepEqual(splitDuration(-5), { d: 0, h: 0, m: 0, s: 0 }) // negative -> zeroed
 })
 
+test('taskSegments — nothing is ever drawn past now (clock-skew clamp)', () => {
+  const NOW = 1_800_000_000
+  const skewed = {
+    id: 't_skew', status: 'running', created_at: NOW - 3600,
+    runs: [{ id: 1, started_at: NOW - 600, ended_at: NOW + 900, outcome: null }]
+  }
+  const segs = taskSegments(skewed, NOW)
+  assert.ok(segs.length > 0, 'segments exist')
+  assert.equal(Math.max(...segs.map(s => s.t1)), NOW, 'no segment ends after now')
+  assert.ok(segs.every(s => s.t1 <= NOW), 'every span is clamped to now')
+  // a task created "in the future" collapses to a zero-length span at now
+  const future = { id: 't_f', status: 'todo', created_at: NOW + 7200 }
+  for (const s of taskSegments(future, NOW)) {
+    assert.ok(s.t1 <= NOW && s.t0 <= NOW, 'future creation date is clamped back to now')
+  }
+})
+
 test('daySegments — rolling window splits into local days (partial ends kept)', () => {
   // deterministic: 05:00 local → +48 h (three segments, first/last partial)
   const min = localDayStart(NOW) + 5 * 3600

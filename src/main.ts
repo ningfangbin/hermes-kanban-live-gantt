@@ -318,10 +318,13 @@ function Segment({ task, seg, pxPerSec, min, max, onOpen }) {
   // Window clipping: draw only the [min, max] part of the segment. The
   // tooltip duration always uses the RAW segment span.
   const start = Math.max(seg.t0, min)
-  const end = Math.min(seg.t1, max)
+  // Clamp to the window AND to now, so no bar can ever be painted past the
+  // now line (the right edge is rounded once, from the same origin as `left`).
+  const end = Math.min(seg.t1, max, now)
   const left = Math.round((start - min) * pxPerSec)
+  const right = Math.round((end - min) * pxPerSec)
   const rawW = Math.max(0, (end - start) * pxPerSec)
-  const width = Math.max(Math.round(rawW), 1)
+  const width = Math.max(right - left, 1)
   const top = Math.round((ROW_H - BAR_H) / 2)
   const style = { top: `${top}px`, height: `${BAR_H}px`, left: `${left}px`, width: `${width}px`, cursor: 'pointer' }
   const isWait = seg.kind === 'wait'
@@ -2225,6 +2228,15 @@ export function KanbanGanttPage() {
     const vw = Math.max(trackW - labelW - 24, 300)
     el.scrollLeft = Math.max(0, labelW + (nowSec - derived.domain.min) * pxPerSec - vw / 2)
   }, [board, derived, trackW, pxPerSec, labelW, win])
+
+  // One clock for the whole page: rows clamp their spans to `now` and the
+  // NowLine is drawn from the same value, so a tick advances both together —
+  // the line can never lag behind the bars.
+  const [, setNowTick] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(t => t + 1), 30_000)
+    return () => clearInterval(id)
+  }, [])
 
   if (isLoading && !data) {
     return jsx('div', { className: 'flex h-full items-center justify-center p-8', children: jsx(Loader, {}) })

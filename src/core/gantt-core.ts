@@ -131,6 +131,12 @@ export function taskSegments(task, nowSec) {
   if (!done && cursor < now) {
     out.push({ kind: 'wait', t0: cursor, t1: now, tone: task.status === 'blocked' ? 'blocked' : 'wait', ongoing: true });
   }
+  // Invariant: nothing has happened in the future. A worker with a fast clock
+  // (or a row written ahead) must not paint a bar past the now line.
+  for (const s of out) {
+    if (s.t0 > now) s.t0 = now;
+    if (s.t1 > now) s.t1 = now;
+  }
   return out;
 }
 export function shortId(id) {

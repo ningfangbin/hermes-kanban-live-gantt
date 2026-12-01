@@ -91,6 +91,10 @@ function taskSegments(task, nowSec) {
   if (!done && cursor < now) {
     out.push({ kind: "wait", t0: cursor, t1: now, tone: task.status === "blocked" ? "blocked" : "wait", ongoing: true });
   }
+  for (const s of out) {
+    if (s.t0 > now) s.t0 = now;
+    if (s.t1 > now) s.t1 = now;
+  }
   return out;
 }
 function shortId(id) {

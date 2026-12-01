@@ -150,6 +150,12 @@ Zero-length spans (hand-completed cards with no run record) no longer draw a
 dot or a 3 px stub: the rail's end already marks completion, and segments are
 drawn at their true width (minimum 1 px).
 
+**Nothing is drawn past "now" (v0.1.7).** `taskSegments` clamps every span to
+the `now` it was computed with (a worker with a fast clock, or a run recorded
+ahead, used to paint a bar to the right of the now line), the bar's right edge
+is rounded once from the same origin as its left edge, and the page re-renders
+on a 30 s clock so the bars and the now line always advance together.
+
 ## Free zoom (hour granularity)
 
 - **Wheel over the timeline** — zoom in/out freely, anchored at the cursor
