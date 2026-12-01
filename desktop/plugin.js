@@ -41,26 +41,26 @@ import { jsx, jsxs } from "react/jsx-runtime";
 // src/core/gantt-core.ts
 var DAY = 86400;
 var STATUS_TONE = {
-  triage: "var(--kg-triage)",
-  todo: "var(--kg-todo)",
-  scheduled: "var(--kg-scheduled)",
-  ready: "var(--kg-ready)",
-  running: "var(--kg-live)",
-  blocked: "var(--kg-blocked)",
-  review: "var(--kg-review)",
-  done: "var(--kg-done)",
-  archived: "var(--kg-archived)"
+  triage: "var(--kgt-triage)",
+  todo: "var(--kgt-todo)",
+  scheduled: "var(--kgt-scheduled)",
+  ready: "var(--kgt-ready)",
+  running: "var(--kgt-live)",
+  blocked: "var(--kgt-blocked)",
+  review: "var(--kgt-review)",
+  done: "var(--kgt-done)",
+  archived: "var(--kgt-archived)"
 };
 var SEG_TONE = {
-  wait: "var(--kg-wait)",
+  wait: "var(--kgt-wait)",
   // created→run / retry gaps (dashed)
-  blocked: "var(--kg-blocked)",
+  blocked: "var(--kgt-blocked)",
   // blocked: waiting (dashed) or a run that ended blocked (solid)
-  run: "var(--kg-run)",
+  run: "var(--kgt-run)",
   // finished run span (exact length; incl. timed_out / rate_limited)
-  fail: "var(--kg-fail)",
+  fail: "var(--kgt-fail)",
   // hard failure — crashed / failed / spawn_failed / gave_up
-  live: "var(--kg-live)"
+  live: "var(--kgt-live)"
   // currently running (ends at "now")
 };
 function statusTone(status) {
@@ -508,7 +508,16 @@ function Segment({ task, seg, pxPerSec, min, max, now = Math.floor(Date.now() / 
   const rawW = Math.max(0, (end - start) * pxPerSec);
   const width = Math.max(right - left, 1);
   const top = Math.round((ROW_H - BAR_H) / 2);
-  const style = { top: `${top}px`, height: `${BAR_H}px`, left: `${left}px`, width: `${width}px`, cursor: "pointer" };
+  const style = {
+    top: `${top}px`,
+    height: `${BAR_H}px`,
+    left: `${left}px`,
+    width: `${width}px`,
+    padding: "0",
+    minWidth: "0",
+    boxSizing: "border-box",
+    cursor: "pointer"
+  };
   const isWait = seg.kind === "wait";
   const isInstant = seg.instant === true;
   const dur = formatDuration(seg.t1 - seg.t0, i18n);
@@ -537,7 +546,7 @@ function Segment({ task, seg, pxPerSec, min, max, now = Math.floor(Date.now() / 
     style.opacity = "0.92";
     title = `${task.title} · ${task.status === "done" ? i18n.tipDoneRan(dur) : i18n.tipRun(dur)}`;
   }
-  const cls = "absolute rounded-sm kg-bar hover:brightness-110 transition-all " + (isInstant ? "kg-dot" : isWait ? "kg-wait" : seg.tone === "live" ? "kg-live" : seg.tone === "fail" ? "kg-fail" : "kg-run");
+  const cls = "absolute rounded-sm kgt-bar hover:brightness-110 transition-all " + (isInstant ? "kgt-dot" : isWait ? "kgt-wait" : seg.tone === "live" ? "kgt-live" : seg.tone === "fail" ? "kgt-fail" : "kgt-run");
   const onClick = onOpen ? () => onOpen(task.id) : void 0;
   return jsx("div", { className: cls, style, title, onClick });
 }
@@ -690,7 +699,7 @@ function TaskRow({ task, depth, isChild, now, pxPerSec, min, max, timelineW, onO
             ),
             title: `${showBoardBadge && task.board ? `[${task.board}] ` : ""}${name} (${task.id}) — ${i18n.clickForDetail}`,
             children: [
-              task.status === "running" ? jsx("div", { className: "kg-arc", style: { "--kanban-tone": dotColor } }) : null,
+              task.status === "running" ? jsx("div", { className: "kgt-arc", style: { "--kanban-tone": dotColor } }) : null,
               name
             ]
           })
@@ -708,6 +717,9 @@ function TaskRow({ task, depth, isChild, now, pxPerSec, min, max, timelineW, onO
             className: "absolute rounded-full",
             title: i18n.rowTrack || "",
             style: {
+              padding: "0",
+              minWidth: "0",
+              boxSizing: "border-box",
               left: `${track.left}px`,
               width: `${track.width}px`,
               top: `${Math.round((ROW_H - TRACK_H) / 2)}px`,
@@ -1243,7 +1255,7 @@ var GLYPH_SHAPES = {
 function StatusGlyph({ status, size = 14, title = null }) {
   const shapes = GLYPH_SHAPES[status] || GLYPH_SHAPES.todo;
   return jsx("svg", {
-    className: "kg-glyph",
+    className: "kgt-glyph",
     width: size,
     height: size,
     viewBox: "0 0 14 14",
@@ -1494,7 +1506,7 @@ function StatusBadge({ status, onPick, disabled }) {
         className: "relative inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium cursor-pointer",
         style: { background: `color-mix(in srgb, ${meta.tone} 18%, transparent)`, color: "inherit", border: `1px solid color-mix(in srgb, ${meta.tone} 45%, transparent)` },
         children: [
-          isRunning ? jsx("div", { className: "kg-arc", style: { "--kanban-tone": meta.tone } }) : null,
+          isRunning ? jsx("div", { className: "kgt-arc", style: { "--kanban-tone": meta.tone } }) : null,
           jsx(StatusGlyph, { status, size: 14 }),
           jsx("span", { children: label }),
           jsx("span", { className: "text-[9px] opacity-60", children: "▾" })
@@ -2490,42 +2502,42 @@ var plugin = {
     if (ctx.i18n && typeof ctx.i18n.register === "function") {
       ctx.i18n.register(GANTT_LOCALES);
     }
-    if (!document.getElementById("kg-arc-style")) {
+    if (!document.getElementById("kgt-arc-style")) {
       const style = document.createElement("style");
-      style.id = "kg-arc-style";
+      style.id = "kgt-arc-style";
       style.textContent = `
-@property --kg-arc-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.kg-arc {
+@property --kgt-arc-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.kgt-arc {
   pointer-events: none; position: absolute; inset: -2px; border-radius: 4px;
   padding: 1.5px;
-  background: conic-gradient(from var(--kg-arc-angle), transparent 0deg,
+  background: conic-gradient(from var(--kgt-arc-angle), transparent 0deg,
     var(--kanban-tone, var(--ui-stroke-primary)) 55deg, transparent 110deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: kg-arc-spin 2.2s linear infinite;
+  animation: kgt-arc-spin 2.2s linear infinite;
 }
-@keyframes kg-arc-spin { to { --kg-arc-angle: 360deg; } }
+@keyframes kgt-arc-spin { to { --kgt-arc-angle: 360deg; } }
 `;
       document.head.appendChild(style);
     }
-    if (!document.getElementById("kg-palette-style")) {
+    if (!document.getElementById("kgt-palette-style")) {
       const pal = document.createElement("style");
-      pal.id = "kg-palette-style";
+      pal.id = "kgt-palette-style";
       pal.textContent = `
 :root {
-  --kg-wait:#6b7480; --kg-triage:#767e89; --kg-todo:#454d59;
-  --kg-done:#59636f; --kg-archived:#838b96;
-  --kg-run:#1a5cbf; --kg-live:#0a8f5f; --kg-blocked:#9a6b10; --kg-fail:#c62828;
-  --kg-scheduled:#7a52e8; --kg-ready:#00707f; --kg-review:#a8388f;
+  --kgt-wait:#6b7480; --kgt-triage:#767e89; --kgt-todo:#454d59;
+  --kgt-done:#59636f; --kgt-archived:#838b96;
+  --kgt-run:#1a5cbf; --kgt-live:#0a8f5f; --kgt-blocked:#9a6b10; --kgt-fail:#c62828;
+  --kgt-scheduled:#7a52e8; --kgt-ready:#00707f; --kgt-review:#a8388f;
 }
 :root.dark {
-  --kg-wait:#8f96a1; --kg-triage:#a7aeb9; --kg-todo:#c3c9d2;
-  --kg-done:#626a76; --kg-archived:#7c838e;
-  --kg-run:#4c8dff; --kg-live:#2fbf8f; --kg-blocked:#e0a13a; --kg-fail:#ef5350;
-  --kg-scheduled:#b9a3ff; --kg-ready:#16a8c4; --kg-review:#e879c0;
+  --kgt-wait:#8f96a1; --kgt-triage:#a7aeb9; --kgt-todo:#c3c9d2;
+  --kgt-done:#626a76; --kgt-archived:#7c838e;
+  --kgt-run:#4c8dff; --kgt-live:#2fbf8f; --kgt-blocked:#e0a13a; --kgt-fail:#ef5350;
+  --kgt-scheduled:#b9a3ff; --kgt-ready:#16a8c4; --kgt-review:#e879c0;
 }
-.kg-glyph { display: block; }
+.kgt-glyph { display: block; }
 `;
       document.head.appendChild(pal);
     }

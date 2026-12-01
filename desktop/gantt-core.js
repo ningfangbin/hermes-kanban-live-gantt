@@ -1,26 +1,26 @@
 // src/core/gantt-core.ts
 var DAY = 86400;
 var STATUS_TONE = {
-  triage: "var(--kg-triage)",
-  todo: "var(--kg-todo)",
-  scheduled: "var(--kg-scheduled)",
-  ready: "var(--kg-ready)",
-  running: "var(--kg-live)",
-  blocked: "var(--kg-blocked)",
-  review: "var(--kg-review)",
-  done: "var(--kg-done)",
-  archived: "var(--kg-archived)"
+  triage: "var(--kgt-triage)",
+  todo: "var(--kgt-todo)",
+  scheduled: "var(--kgt-scheduled)",
+  ready: "var(--kgt-ready)",
+  running: "var(--kgt-live)",
+  blocked: "var(--kgt-blocked)",
+  review: "var(--kgt-review)",
+  done: "var(--kgt-done)",
+  archived: "var(--kgt-archived)"
 };
 var SEG_TONE = {
-  wait: "var(--kg-wait)",
+  wait: "var(--kgt-wait)",
   // created→run / retry gaps (dashed)
-  blocked: "var(--kg-blocked)",
+  blocked: "var(--kgt-blocked)",
   // blocked: waiting (dashed) or a run that ended blocked (solid)
-  run: "var(--kg-run)",
+  run: "var(--kgt-run)",
   // finished run span (exact length; incl. timed_out / rate_limited)
-  fail: "var(--kg-fail)",
+  fail: "var(--kgt-fail)",
   // hard failure — crashed / failed / spawn_failed / gave_up
-  live: "var(--kg-live)"
+  live: "var(--kgt-live)"
   // currently running (ends at "now")
 };
 function statusTone(status) {

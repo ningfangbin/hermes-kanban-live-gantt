@@ -218,11 +218,11 @@ test('shortId / matchesSearch / statusTone basics', () => {
   assert.equal(matchesSearch({ title: 'Fix the parser' }, 'nomatch'), false)
   assert.equal(matchesSearch({ title: 'x' }, ''), true)
   // v0.1.3 palette: red = failure only, amber = blocked, green = live, pink = review
-  assert.equal(statusTone('running'), 'var(--kg-live)')
-  assert.equal(statusTone('blocked'), 'var(--kg-blocked)')
-  assert.equal(statusTone('review'), 'var(--kg-review)')
-  assert.equal(statusTone('ready'), 'var(--kg-ready)')
-  assert.equal(statusTone('done'), 'var(--kg-done)')
+  assert.equal(statusTone('running'), 'var(--kgt-live)')
+  assert.equal(statusTone('blocked'), 'var(--kgt-blocked)')
+  assert.equal(statusTone('review'), 'var(--kgt-review)')
+  assert.equal(statusTone('ready'), 'var(--kgt-ready)')
+  assert.equal(statusTone('done'), 'var(--kgt-done)')
   assert.equal(statusTone('unknown-status'), 'var(--ui-text-secondary)')
 })
 
@@ -261,11 +261,11 @@ test('taskRecency — running now > last run > created (never-run)', () => {
 })
 
 test('SEG_TONE sanity — one token per segment meaning', () => {
-  assert.equal(SEG_TONE.wait, 'var(--kg-wait)')
-  assert.equal(SEG_TONE.blocked, 'var(--kg-blocked)')
-  assert.equal(SEG_TONE.run, 'var(--kg-run)')
-  assert.equal(SEG_TONE.fail, 'var(--kg-fail)')
-  assert.equal(SEG_TONE.live, 'var(--kg-live)')
+  assert.equal(SEG_TONE.wait, 'var(--kgt-wait)')
+  assert.equal(SEG_TONE.blocked, 'var(--kgt-blocked)')
+  assert.equal(SEG_TONE.run, 'var(--kgt-run)')
+  assert.equal(SEG_TONE.fail, 'var(--kgt-fail)')
+  assert.equal(SEG_TONE.live, 'var(--kgt-live)')
   assert.equal(DAY, 86400)
 })
 
@@ -334,10 +334,10 @@ const SEG_KEYS = ['wait', 'blocked', 'run', 'fail', 'live']
 
 test('palette — every tone is a CSS token, not a hardcoded hex', () => {
   for (const s of STATUS_KEYS) {
-    assert.match(statusTone(s), /^var\(--kg-[a-z]+\)$/, `status tone for ${s} must be a --kg-* token`)
+    assert.match(statusTone(s), /^var\(--kgt-[a-z]+\)$/, `status tone for ${s} must be a --kgt-* token`)
   }
   for (const k of SEG_KEYS) {
-    assert.match(SEG_TONE[k], /^var\(--kg-[a-z]+\)$/, `segment tone ${k} must be a --kg-* token`)
+    assert.match(SEG_TONE[k], /^var\(--kgt-[a-z]+\)$/, `segment tone ${k} must be a --kgt-* token`)
   }
   // unknown status still resolves to something renderable
   assert.equal(statusTone('nope'), 'var(--ui-text-secondary)')

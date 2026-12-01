@@ -242,7 +242,7 @@ for (const anchorHex of ['#ef5350', '#e0a13a']) {
   const n = src.split(anchorHex).length - 1
   check(n <= 1, anchorHex + ' appears only in the palette (' + n + ' occurrence(s))')
 }
-check(src.includes('--kg-run') && src.includes(':root.dark'), 'bundle ships the light + dark token sets')
+check(src.includes('--kgt-run') && src.includes(':root.dark'), 'bundle ships the light + dark token sets')
 check(illegal.length === 0, 'loader import-scan: only allowed specifiers' + (illegal.length ? ' — ' + JSON.stringify(illegal) : ''))
 
 // ---------------------------------------------------------------------------
@@ -324,8 +324,8 @@ if (pageNode) {
   check(!flat.includes('DONE task must be hidden'), 'done task is filtered OUT of the live view')
   check(!flat.includes('ARCHIVED task must be hidden'), 'archived task is filtered OUT of the live view')
   check(flat.includes('Todo created long ago'), 'old todo renders as a dashed waiting span (window-consistent rows)')
-  check(flat.includes('kg-wait'), 'waiting segments render (dashed)')
-  check(flat.includes('kg-live'), 'the running segment renders (live, ends at now)')
+  check(flat.includes('kgt-wait'), 'waiting segments render (dashed)')
+  check(flat.includes('kgt-live'), 'the running segment renders (live, ends at now)')
   check(flat.indexOf('Running task (today)') < flat.indexOf('Todo created long ago'), 'rows ordered by recency (running first)')
   check(flat.includes('resetWindow'), 'a stored manual window is restored on mount (↺ chip shown)')
   check(flat.includes('Fixture board'), 'board switcher is rendered in the page header')

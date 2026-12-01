@@ -22,26 +22,26 @@ export const DAY = 86_400;
 // injects). Semantics: red = failure only, amber = blocked only, green = live
 // only, pink = review, cyan = ready, slate = done.
 export const STATUS_TONE = {
-  triage:   'var(--kg-triage)',
-  todo:     'var(--kg-todo)',
-  scheduled:'var(--kg-scheduled)',
-  ready:    'var(--kg-ready)',
-  running:  'var(--kg-live)',
-  blocked:  'var(--kg-blocked)',
-  review:   'var(--kg-review)',
-  done:     'var(--kg-done)',
-  archived: 'var(--kg-archived)'
+  triage:   'var(--kgt-triage)',
+  todo:     'var(--kgt-todo)',
+  scheduled:'var(--kgt-scheduled)',
+  ready:    'var(--kgt-ready)',
+  running:  'var(--kgt-live)',
+  blocked:  'var(--kgt-blocked)',
+  review:   'var(--kgt-review)',
+  done:     'var(--kgt-done)',
+  archived: 'var(--kgt-archived)'
 };
 // Segment tones — one hue per segment MEANING (see taskSegments). Same token
 // table as the status tones: `running` and the live segment deliberately share
-// --kg-live, blocked shares --kg-blocked, so a bar and its row glyph never
+// --kgt-live, blocked shares --kgt-blocked, so a bar and its row glyph never
 // disagree.
 export const SEG_TONE = {
-  wait:    'var(--kg-wait)',    // created→run / retry gaps (dashed)
-  blocked: 'var(--kg-blocked)', // blocked: waiting (dashed) or a run that ended blocked (solid)
-  run:     'var(--kg-run)',     // finished run span (exact length; incl. timed_out / rate_limited)
-  fail:    'var(--kg-fail)',    // hard failure — crashed / failed / spawn_failed / gave_up
-  live:    'var(--kg-live)'     // currently running (ends at "now")
+  wait:    'var(--kgt-wait)',    // created→run / retry gaps (dashed)
+  blocked: 'var(--kgt-blocked)', // blocked: waiting (dashed) or a run that ended blocked (solid)
+  run:     'var(--kgt-run)',     // finished run span (exact length; incl. timed_out / rate_limited)
+  fail:    'var(--kgt-fail)',    // hard failure — crashed / failed / spawn_failed / gave_up
+  live:    'var(--kgt-live)'     // currently running (ends at "now")
 };
 export function statusTone(status) {
   return STATUS_TONE[status] || 'var(--ui-text-secondary)';

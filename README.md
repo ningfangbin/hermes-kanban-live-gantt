@@ -18,7 +18,7 @@ see [Credits & license](#credits--license).
 | Now marker | none | thin accent **now line** with time label |
 | Bars | full extents, 2 h minimum length, running bars drawn into the future | **lifecycle segments** — dashed waiting spans ↔ exact run spans (never stretched, never past "now"); a row shows iff a segment overlaps the window |
 | Row order | kanban order | **recency desc — running / most recently active on top** (children stay under their parents) |
-| Status colors | official kanban column tones | **own palette** — red = failure only, amber = blocked only, green = live only; one `--kg-*` token table shared by bars and glyphs, light + dark sets (see Rendering model) |
+| Status colors | official kanban column tones | **own palette** — red = failure only, amber = blocked only, green = live only; one `--kgt-*` token table shared by bars and glyphs, light + dark sets (see Rendering model) |
 | Status coding | colour dot per status | **9 status glyphs** (shape-first) + per-status counts in the legend, colour as the second channel |
 | i18n | en + fr | **en + zh** (full coverage, 95 keys aligned; sidebar/palette labels follow the app language) + straggler French removed |
 | Empty view | blank timeline | **self-explaining** — an unreadable board is reported in a banner (never silently dropped from the aggregate), a window that misses every open task says how many sit outside it and offers *jump to now*, and 0-open-task boards are labelled in the switcher |
@@ -99,15 +99,15 @@ the window:
 
 - **Waiting spans — dashed** (`#8a9099`): creation → first run, the gaps
   between runs, and (while the task is unfinished) its last run → *now*. A
-  currently **blocked** task's waiting span is dashed **amber** (`--kg-blocked`).
+  currently **blocked** task's waiting span is dashed **amber** (`--kgt-blocked`).
 - **Run spans — solid, exact**: `[started_at, ended_at]` at their real
   length — short runs are **never stretched** (below 3 px they collapse to a
   dot marker; zoom in for the exact width). A span still in progress ends at
-  *now* and glows green (`--kg-live`); **hard failures** (`crashed`, `failed`,
-  `spawn_failed`, `gave_up`) are red (`--kg-fail`); a run that ended
-  **`blocked`** (awaiting human input) is amber (`--kg-blocked`); everything else —
+  *now* and glows green (`--kgt-live`); **hard failures** (`crashed`, `failed`,
+  `spawn_failed`, `gave_up`) are red (`--kgt-fail`); a run that ended
+  **`blocked`** (awaiting human input) is amber (`--kgt-blocked`); everything else —
   including `timed_out` and `rate_limited`, which are normal workflow events —
-  is the standard blue (`--kg-run`).
+  is the standard blue (`--kgt-run`).
 - **Hand-completed tasks** (no run record) get a waiting span plus a small
   round marker at `completed_at` ("unknown duration").
 
@@ -127,14 +127,14 @@ rasterised 14 px bitmaps, the closest pair of the 36 pairs differs in 38 % of
 its ink and the median pair in 68 % (an all-circles variant scored 11 %, which
 is why `ready` is a bare arrow and `blocked` an octagon).
 
-**Palette.** One token table (`--kg-*`) feeds both the glyphs and the bars, in
+**Palette.** One token table (`--kgt-*`) feeds both the glyphs and the bars, in
 two sets: `:root` (light) and `:root.dark`, so the app's theme switch is
 enough — no JS. The seven chromatic tones are colour-separated (CIEDE2000 ≥ 19
 on dark / ≥ 16 on light) and every token is ≥ 3:1 against its chrome
 background (WCAG 1.4.11). The five neutral tones (`wait`, `triage`, `todo`,
 `done`, `archived`) are one grey ladder on purpose: shape tells them apart.
-`running` and the live segment share `--kg-live`, `blocked` shares
-`--kg-blocked`, so a row and its bar can never disagree. The legend lists the
+`running` and the live segment share `--kgt-live`, `blocked` shares
+`--kgt-blocked`, so a row and its bar can never disagree. The legend lists the
 eight statuses that can render (archived tasks never do) with a live count
 each; clicking one still toggles its visibility.
 
@@ -149,6 +149,16 @@ not content; the previous 1.5 px @0.8 rails read as the page's main structure.
 Zero-length spans (hand-completed cards with no run record) no longer draw a
 dot or a 3 px stub: the rail's end already marks completion, and segments are
 drawn at their true width (minimum 1 px).
+
+**Namespaced CSS (v0.1.8+).** Every class and custom property the plugin owns is
+prefixed `kgt-` (`.kgt-bar`, `.kgt-wait`, `--kgt-run`, …). The earlier `kg-`
+prefix collided with the **kanban-graph** plugin, which ships
+`.kg-bar{position:absolute;display:flex;padding:7px 10px}`: our bars inherited
+`display:flex` + 10px side padding, and with `box-sizing:border-box` any bar
+narrower than 20px still painted 20px wide — short spans poked past the now
+line (measured: css `width:5px` → `rect 20px`, 15px overshoot). Keep the `kgt-`
+prefix; it is the only thing separating the two plugins' stylesheets. Bars also
+carry inline `padding:0;min-width:0` as a belt-and-braces guard.
 
 **Nothing is drawn past "now" (v0.1.7).** `taskSegments` clamps every span to
 the `now` it was computed with (a worker with a fast clock, or a run recorded
@@ -194,6 +204,6 @@ their true width, minimum 1 px).
 
 Model v0.1.5 additions: nine status glyphs replace the colour dots (shape is
 the primary cue, measured 38 %/68 % ink separation), and the palette became a
-single `--kg-*` token table with measured light/dark values — the previous two
+single `--kgt-*` token table with measured light/dark values — the previous two
 hardcoded tables collided (wait/done ΔE00 4.9, run/ready 6.8; now 16.9 and
 22.1).
