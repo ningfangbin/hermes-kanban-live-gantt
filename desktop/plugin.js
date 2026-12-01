@@ -68,7 +68,7 @@ function statusTone(status) {
 }
 function taskSegments(task, nowSec) {
   if (!task) return [];
-  const now2 = nowSec != null ? nowSec : Math.floor(Date.now() / 1e3);
+  const now = nowSec != null ? nowSec : Math.floor(Date.now() / 1e3);
   const done = task.status === "done" || task.status === "archived";
   const out = [];
   const runsRaw = [];
@@ -91,19 +91,19 @@ function taskSegments(task, nowSec) {
         }
         out.push({ kind: "run", t0: anchor, t1: anchor, tone: "run", instant: true });
       }
-    } else if (task.created_at != null && now2 > task.created_at) {
-      out.push({ kind: "wait", t0: task.created_at, t1: now2, tone: task.status === "blocked" ? "blocked" : "wait", ongoing: true });
+    } else if (task.created_at != null && now > task.created_at) {
+      out.push({ kind: "wait", t0: task.created_at, t1: now, tone: task.status === "blocked" ? "blocked" : "wait", ongoing: true });
     }
     return out;
   }
-  runsRaw.sort((a, b) => a.s - b.s || (a.e ?? now2) - (b.e ?? now2));
+  runsRaw.sort((a, b) => a.s - b.s || (a.e ?? now) - (b.e ?? now));
   const runs = [];
   for (const r of runsRaw) {
     const open = r.e == null && !done;
-    const end = r.e != null ? r.e : open ? now2 : done ? null : now2;
+    const end = r.e != null ? r.e : open ? now : done ? null : now;
     const prev = runs[runs.length - 1];
-    if (prev && r.s <= (prev.e ?? now2)) {
-      if ((end ?? now2) > (prev.e ?? now2)) prev.e = end;
+    if (prev && r.s <= (prev.e ?? now)) {
+      if ((end ?? now) > (prev.e ?? now)) prev.e = end;
       continue;
     }
     runs.push({ s: r.s, e: end, open, id: r.id, outcome: r.outcome });
@@ -113,7 +113,7 @@ function taskSegments(task, nowSec) {
     if (r.s > cursor) out.push({ kind: "wait", t0: cursor, t1: r.s, tone: "wait" });
     let end = r.e;
     if (end == null) {
-      end = done ? task.completed_at != null && task.completed_at > r.s ? task.completed_at : r.s : now2;
+      end = done ? task.completed_at != null && task.completed_at > r.s ? task.completed_at : r.s : now;
     }
     const failed = ["crashed", "failed", "spawn_failed", "gave_up"].includes(r.outcome);
     const live = r.open === true;
@@ -128,12 +128,12 @@ function taskSegments(task, nowSec) {
     });
     if (end > cursor) cursor = end;
   }
-  if (!done && cursor < now2) {
-    out.push({ kind: "wait", t0: cursor, t1: now2, tone: task.status === "blocked" ? "blocked" : "wait", ongoing: true });
+  if (!done && cursor < now) {
+    out.push({ kind: "wait", t0: cursor, t1: now, tone: task.status === "blocked" ? "blocked" : "wait", ongoing: true });
   }
   for (const s of out) {
-    if (s.t0 > now2) s.t0 = now2;
-    if (s.t1 > now2) s.t1 = now2;
+    if (s.t0 > now) s.t0 = now;
+    if (s.t1 > now) s.t1 = now;
   }
   return out;
 }
@@ -148,9 +148,9 @@ function matchesSearch(task, query) {
   return label.includes(q) || title.includes(q);
 }
 function taskRecency(task, nowSec) {
-  const now2 = nowSec != null ? nowSec : Math.floor(Date.now() / 1e3);
+  const now = nowSec != null ? nowSec : Math.floor(Date.now() / 1e3);
   if (!task) return 0;
-  if (task.status === "running") return now2;
+  if (task.status === "running") return now;
   let last = null;
   if (Array.isArray(task.runs)) {
     for (const r of task.runs) {
@@ -339,9 +339,9 @@ var apiFetch = (path, init) => {
   return rest(path, init?.body != null ? { method: init.method, body: init.body } : void 0);
 };
 var fetchTask = (id, board) => apiFetch(`/tasks/${encodeURIComponent(id)}${board ? `?board=${encodeURIComponent(board)}` : ""}`);
-function NowLine({ min, max, pxPerSec, now: now2, label }) {
-  if (now2 == null || now2 < min || now2 > max) return null;
-  const left = Math.round((now2 - min) * pxPerSec);
+function NowLine({ min, max, pxPerSec, now, label }) {
+  if (now == null || now < min || now > max) return null;
+  const left = Math.round((now - min) * pxPerSec);
   return jsxs("div", {
     className: "absolute top-0 bottom-0 pointer-events-none z-10",
     style: { left: `${left}px`, width: "1px", background: "var(--ui-accent)", opacity: 0.5 },
@@ -354,7 +354,7 @@ function NowLine({ min, max, pxPerSec, now: now2, label }) {
     ]
   });
 }
-function Ruler({ min, max, pxPerSec, now: now2, onResetView, onWindow }) {
+function Ruler({ min, max, pxPerSec, now, onResetView, onWindow }) {
   const i18n = useGanttI18n();
   const rootRef = useRef(null);
   const dragRef = useRef(null);
@@ -402,7 +402,7 @@ function Ruler({ min, max, pxPerSec, now: now2, onResetView, onWindow }) {
   };
   const dayWidth = pxPerSec * DAY;
   const showWeekday = dayWidth >= 50;
-  const todayStart = now2 != null ? localDayStart(now2) : localDayStart(min);
+  const todayStart = now != null ? localDayStart(now) : localDayStart(min);
   const cells = [];
   for (const seg of daySegments(min, max)) {
     const t = seg.dayStart;
@@ -449,7 +449,7 @@ function Ruler({ min, max, pxPerSec, now: now2, onResetView, onWindow }) {
       ]
     }, "H" + t));
   }
-  const nowLabel = now2 != null && now2 >= min && now2 <= max ? `${i18n.now} ${new Date(now2 * 1e3).toLocaleTimeString(void 0, { hour: "2-digit", minute: "2-digit" })}` : null;
+  const nowLabel = now != null && now >= min && now <= max ? `${i18n.now} ${new Date(now * 1e3).toLocaleTimeString(void 0, { hour: "2-digit", minute: "2-digit" })}` : null;
   const handleAt = (side, style) => jsx("div", {
     onPointerDown: beginDrag(side),
     onDoubleClick: (event) => event.stopPropagation(),
@@ -481,7 +481,7 @@ function Ruler({ min, max, pxPerSec, now: now2, onResetView, onWindow }) {
     children: [
       ...cells,
       ...ticks,
-      jsx(NowLine, { min, max, pxPerSec, now: now2, label: nowLabel }),
+      jsx(NowLine, { min, max, pxPerSec, now, label: nowLabel }),
       handleAt("start", { left: 0 }),
       handleAt("end", { left: "100%", marginLeft: "-10px" })
     ]
@@ -499,7 +499,7 @@ function formatDuration(sec, i18n) {
   }
   return parts.join("");
 }
-function Segment({ task, seg, pxPerSec, min, max, onOpen }) {
+function Segment({ task, seg, pxPerSec, min, max, now = Math.floor(Date.now() / 1e3), onOpen }) {
   const i18n = useGanttI18n();
   const start = Math.max(seg.t0, min);
   const end = Math.min(seg.t1, max, now);
@@ -596,11 +596,11 @@ function ResizeHandle({ get, set, min, max, resetTo, storageKey, growDirection =
     "aria-orientation": "vertical"
   });
 }
-function TaskRow({ task, depth, isChild, now: now2, pxPerSec, min, max, timelineW, onOpen, isSelected, isChecked, onToggleCheck, isEven, showBoardBadge }) {
+function TaskRow({ task, depth, isChild, now, pxPerSec, min, max, timelineW, onOpen, isSelected, isChecked, onToggleCheck, isEven, showBoardBadge }) {
   const i18n = useGanttI18n();
   const labelW = useValue($labelW);
-  const segs = taskSegments(task, now2).filter((s) => barInWindow(s, min, max));
-  const spanEnd = task.status === "done" || task.status === "archived" ? task.completed_at ?? task.created_at : now2;
+  const segs = taskSegments(task, now).filter((s) => barInWindow(s, min, max));
+  const spanEnd = task.status === "done" || task.status === "archived" ? task.completed_at ?? task.created_at : now;
   const spanT0 = task.created_at ?? null;
   const track = (() => {
     if (spanT0 == null || spanEnd == null || spanEnd <= spanT0) return null;
@@ -716,7 +716,7 @@ function TaskRow({ task, depth, isChild, now: now2, pxPerSec, min, max, timeline
               opacity: 0.3
             }
           }) : null,
-          ...segs.length > 0 ? segs.map((s, idx) => jsx(Segment, { key: s.runId != null ? `run-${s.runId}` : `${s.kind}-${s.t0}-${idx}`, task, seg: s, pxPerSec, min, max, onOpen })) : [jsx("div", { key: "empty", className: "text-(--ui-text-quaternary) text-[10px]", children: "—" })]
+          ...segs.length > 0 ? segs.map((s, idx) => jsx(Segment, { key: s.runId != null ? `run-${s.runId}` : `${s.kind}-${s.t0}-${idx}`, task, seg: s, pxPerSec, min, max, now, onOpen })) : [jsx("div", { key: "empty", className: "text-(--ui-text-quaternary) text-[10px]", children: "—" })]
         ]
       })
     ]
@@ -2206,12 +2206,12 @@ function KanbanGanttPage() {
   if (!derived || !derived.domain) {
     return jsx("div", { className: "p-6", children: jsx(EmptyState, { title: i18n.emptyBoard, description: i18n.emptyBoardDesc(boardLabel(board)) }) });
   }
-  const now2 = Date.now() / 1e3;
+  const now = Date.now() / 1e3;
   const { rows, domain } = derived;
   const timelineW = Math.max(1, Math.ceil((domain.max - domain.min) * pxPerSec));
   const grid = rows.map((row, idx) => jsx(TaskRow, {
     ...row,
-    now: now2,
+    now,
     pxPerSec,
     min: domain.min,
     max: domain.max,
@@ -2433,7 +2433,7 @@ function KanbanGanttPage() {
                           })
                         ]
                       }),
-                      jsx(Ruler, { min: domain.min, max: domain.max, pxPerSec, now: now2, onResetView: resetView, onWindow: applyWindow })
+                      jsx(Ruler, { min: domain.min, max: domain.max, pxPerSec, now, onResetView: resetView, onWindow: applyWindow })
                     ]
                   }),
                   jsxs("div", {
@@ -2445,7 +2445,7 @@ function KanbanGanttPage() {
                         children: [
                           jsx(WeekendBands, { min: domain.min, max: domain.max, pxPerSec }),
                           jsx(HourLines, { min: domain.min, max: domain.max, pxPerSec }),
-                          jsx(NowLine, { min: domain.min, max: domain.max, pxPerSec, now: now2 })
+                          jsx(NowLine, { min: domain.min, max: domain.max, pxPerSec, now })
                         ]
                       }),
                       grid

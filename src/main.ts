@@ -313,7 +313,7 @@ function formatDuration(sec, i18n) {
   return parts.join('')
 }
 
-function Segment({ task, seg, pxPerSec, min, max, onOpen }) {
+function Segment({ task, seg, pxPerSec, min, max, now = Math.floor(Date.now() / 1000), onOpen }) {
   const i18n = useGanttI18n()
   // Window clipping: draw only the [min, max] part of the segment. The
   // tooltip duration always uses the RAW segment span.
@@ -586,7 +586,7 @@ function TaskRow({ task, depth, isChild, now, pxPerSec, min, max, timelineW, onO
               })
             : null,
           ...(segs.length > 0
-            ? segs.map((s, idx) => jsx(Segment, { key: s.runId != null ? `run-${s.runId}` : `${s.kind}-${s.t0}-${idx}`, task, seg: s, pxPerSec, min, max, onOpen }))
+            ? segs.map((s, idx) => jsx(Segment, { key: s.runId != null ? `run-${s.runId}` : `${s.kind}-${s.t0}-${idx}`, task, seg: s, pxPerSec, min, max, now, onOpen }))
             : [jsx('div', { key: 'empty', className: 'text-(--ui-text-quaternary) text-[10px]', children: '—' })])
         ]
       })
