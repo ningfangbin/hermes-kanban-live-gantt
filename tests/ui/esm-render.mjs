@@ -344,6 +344,12 @@ if (pageNode) {
   check(flat.includes('"data-count":1'), 'legend carries the running count (fixture: 1)')
   check(flat.includes('"data-count":2'), 'legend carries the todo count (fixture: 2)')
   check(!/h-1\.5 w-1\.5 rounded-full|h-2 w-2 rounded-full/.test(flat), 'no colour-only dots left in the rendered tree')
+  // v0.1.6 — every row carries a total-span rail; ultra-short spans are no
+  // longer inflated into 3px stubs or dots.
+  const railCount = (flat.match(/"className":"absolute rounded-full"/g) || []).length
+  check(railCount > 0, 'rows draw a total-span rail' + (railCount ? ` (${railCount})` : ''))
+  check(flat.includes('"height":"3px"'), 'the rail is 3px tall')
+  check(!flat.includes('\"borderRadius\":\"999px\",\"title\"'), 'no segment is inflated into a dot marker (v0.1.6)')
 }
 
 // ---------------------------------------------------------------------------

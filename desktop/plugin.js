@@ -304,6 +304,7 @@ var ID = "kanban-live-gantt";
 var LABEL_W = 300;
 var ROW_H = 28;
 var BAR_H = 14;
+var TRACK_H = 3;
 var ZOOM_MAX_PX_PER_HOUR = 240;
 var rest = null;
 var storage = null;
@@ -500,7 +501,7 @@ function Segment({ task, seg, pxPerSec, min, max, onOpen }) {
   const end = Math.min(seg.t1, max);
   const left = Math.round((start - min) * pxPerSec);
   const rawW = Math.max(0, (end - start) * pxPerSec);
-  const width = Math.max(Math.round(rawW), 3);
+  const width = Math.max(Math.round(rawW), 1);
   const top = Math.round((ROW_H - BAR_H) / 2);
   const style = { top: `${top}px`, height: `${BAR_H}px`, left: `${left}px`, width: `${width}px`, cursor: "pointer" };
   const isWait = seg.kind === "wait";
@@ -508,14 +509,11 @@ function Segment({ task, seg, pxPerSec, min, max, onOpen }) {
   const dur = formatDuration(seg.t1 - seg.t0, i18n);
   let title = task.title;
   if (isInstant) {
-    style.background = SEG_TONE.run;
-    style.opacity = "0.55";
-    style.borderRadius = "999px";
-    title = `${task.title} · ${i18n.tipDoneUnknown}`;
+    return null;
   } else if (isWait) {
     style.background = "transparent";
-    style.border = `1.5px dashed ${seg.tone === "blocked" ? SEG_TONE.blocked : SEG_TONE.wait}`;
-    style.opacity = seg.tone === "blocked" ? "0.95" : "0.8";
+    style.border = `1px dashed ${seg.tone === "blocked" ? SEG_TONE.blocked : SEG_TONE.wait}`;
+    style.opacity = seg.tone === "blocked" ? "0.75" : "0.45";
     title = `${task.title} · ${seg.tone === "blocked" ? i18n.tipBlockedWait(dur) : seg.ongoing ? i18n.tipWaitingFor(dur) : i18n.tipWaited(dur)}`;
   } else if (seg.tone === "live") {
     style.background = SEG_TONE.live;
@@ -534,7 +532,6 @@ function Segment({ task, seg, pxPerSec, min, max, onOpen }) {
     style.opacity = "0.92";
     title = `${task.title} · ${task.status === "done" ? i18n.tipDoneRan(dur) : i18n.tipRun(dur)}`;
   }
-  if (!isInstant && rawW < 3) style.borderRadius = "999px";
   const cls = "absolute rounded-sm kg-bar hover:brightness-110 transition-all " + (isInstant ? "kg-dot" : isWait ? "kg-wait" : seg.tone === "live" ? "kg-live" : seg.tone === "fail" ? "kg-fail" : "kg-run");
   const onClick = onOpen ? () => onOpen(task.id) : void 0;
   return jsx("div", { className: cls, style, title, onClick });
@@ -598,6 +595,18 @@ function TaskRow({ task, depth, isChild, now, pxPerSec, min, max, timelineW, onO
   const i18n = useGanttI18n();
   const labelW = useValue($labelW);
   const segs = taskSegments(task, now).filter((s) => barInWindow(s, min, max));
+  const spanEnd = task.status === "done" || task.status === "archived" ? task.completed_at ?? task.created_at : now;
+  const spanT0 = task.created_at ?? null;
+  const track = (() => {
+    if (spanT0 == null || spanEnd == null || spanEnd <= spanT0) return null;
+    if (spanT0 < min) return null;
+    const s1 = Math.min(spanEnd, max);
+    if (s1 <= spanT0) return null;
+    const left = Math.round((spanT0 - min) * pxPerSec);
+    const width = Math.round((s1 - spanT0) * pxPerSec);
+    if (width < 6) return null;
+    return { left, width };
+  })();
   const label = task.label ? `[${task.label}]` : "";
   const name = cleanTitle(task.title, task.label, i18n.untitled);
   const connector = isChild ? jsx("span", {
@@ -685,7 +694,25 @@ function TaskRow({ task, depth, isChild, now, pxPerSec, min, max, timelineW, onO
       jsxs("div", {
         className: "relative overflow-hidden",
         style: { height: `${ROW_H}px` },
-        children: segs.length > 0 ? segs.map((s, idx) => jsx(Segment, { key: s.runId != null ? `run-${s.runId}` : `${s.kind}-${s.t0}-${idx}`, task, seg: s, pxPerSec, min, max, onOpen })) : [jsx("div", { key: "empty", className: "text-(--ui-text-quaternary) text-[10px]", children: "—" })]
+        children: [
+          // Total-span track (v0.1.6): created → completed/now, drawn as a thin
+          // rail BEHIND the segments so every row has one continuous body even
+          // when its only recorded span is a long wait. True width, no min stub.
+          track ? jsx("div", {
+            key: "track",
+            className: "absolute rounded-full",
+            title: i18n.rowTrack || "",
+            style: {
+              left: `${track.left}px`,
+              width: `${track.width}px`,
+              top: `${Math.round((ROW_H - TRACK_H) / 2)}px`,
+              height: `${TRACK_H}px`,
+              background: "var(--ui-text-quaternary)",
+              opacity: 0.3
+            }
+          }) : null,
+          ...segs.length > 0 ? segs.map((s, idx) => jsx(Segment, { key: s.runId != null ? `run-${s.runId}` : `${s.kind}-${s.t0}-${idx}`, task, seg: s, pxPerSec, min, max, onOpen })) : [jsx("div", { key: "empty", className: "text-(--ui-text-quaternary) text-[10px]", children: "—" })]
+        ]
       })
     ]
   });
@@ -816,12 +843,12 @@ function Legend({ disabledStatuses, onToggleStatus, showDone, onToggleShowDone, 
       ]
     });
   };
-  const segLegend = (color, label, dashed, isDot) => jsxs("span", {
+  const segLegend = (color, label, dashed, isDot, rail) => jsxs("span", {
     className: "inline-flex items-center gap-1.5",
     children: [
       jsx("span", {
         className: "shrink-0",
-        style: dashed ? { width: "14px", height: "8px", borderRadius: "2px", border: `1.5px dashed ${color}` } : isDot ? { width: "8px", height: "8px", borderRadius: "999px", backgroundColor: color } : { width: "14px", height: "8px", borderRadius: "2px", backgroundColor: color }
+        style: rail ? { width: "14px", height: "3px", borderRadius: "999px", backgroundColor: color, opacity: 0.5 } : dashed ? { width: "14px", height: "8px", borderRadius: "2px", border: `1px dashed ${color}` } : isDot ? { width: "8px", height: "8px", borderRadius: "999px", backgroundColor: color } : { width: "14px", height: "8px", borderRadius: "2px", backgroundColor: color }
       }),
       jsx("span", { children: label })
     ]
@@ -848,7 +875,7 @@ function Legend({ disabledStatuses, onToggleStatus, showDone, onToggleShowDone, 
           segLegend(SEG_TONE.run, i18n.legSegRun, false),
           segLegend(SEG_TONE.fail, i18n.legSegFail, false),
           segLegend(SEG_TONE.live, i18n.legSegLive, false),
-          segLegend(SEG_TONE.run, i18n.legSegDot, false, true)
+          segLegend("var(--ui-text-quaternary)", i18n.legSegTrack, false, false, true)
         ]
       })
     ]
@@ -990,7 +1017,8 @@ var GANTT_LOCALES = {
     legSegRun: "Run",
     legSegFail: "Failed run",
     legSegLive: "Running",
-    legSegDot: "Instant",
+    legSegTrack: "Total span",
+    rowTrack: "Total span: created → completed (or now)",
     tipSelect: (name) => `Select ${name}`,
     tipBlocked: "Blocked task",
     tipBoard: (board) => `Board: ${board}`,
@@ -1119,7 +1147,8 @@ var GANTT_LOCALES = {
     legSegRun: "运行段",
     legSegFail: "失败运行",
     legSegLive: "运行中",
-    legSegDot: "极短",
+    legSegTrack: "总跨度",
+    rowTrack: "总跨度：创建 → 完成（未完成则为现在）",
     tipSelect: (name) => `选择 ${name}`,
     tipBlocked: "已阻塞任务",
     tipBoard: (board) => `看板：${board}`,

@@ -138,6 +138,18 @@ background (WCAG 1.4.11). The five neutral tones (`wait`, `triage`, `todo`,
 eight statuses that can render (archived tasks never do) with a live count
 each; clicking one still toggles its visibility.
 
+**Row body and waiting rails (v0.1.6).** Every row whose work *begins inside
+the window* gets a 3 px total-span rail (creation → completion, or now while
+open) behind the bars, so a row always has one continuous body and the eye can
+read "how long has this card existed" without hunting for the dashes. The rail
+is skipped when the span starts left of the window (a clipped rail is just one
+more full-width stripe) and when it is under 6 px. Waiting spans dropped to a
+1 px dashed outline at 0.45 opacity (blocked waits 0.75) — they are context,
+not content; the previous 1.5 px @0.8 rails read as the page's main structure.
+Zero-length spans (hand-completed cards with no run record) no longer draw a
+dot or a 3 px stub: the rail's end already marks completion, and segments are
+drawn at their true width (minimum 1 px).
+
 ## Free zoom (hour granularity)
 
 - **Wheel over the timeline** — zoom in/out freely, anchored at the cursor
@@ -168,6 +180,11 @@ Model v0.1.3 additions: lifecycle segments (dashed waiting spans; exact run
 spans that never pass "now"), recency-descending rows (running first), and a
 re-designed non-kanban color palette (red = failure only, amber = blocked
 only, green = live only).
+
+Model v0.1.6 additions: a 3 px total-span rail gives every in-window row a
+continuous body; waiting rails are 1 px @0.45 instead of 1.5 px @0.8; and
+zero-length spans are no longer inflated into dots or 3 px stubs (segments keep
+their true width, minimum 1 px).
 
 Model v0.1.5 additions: nine status glyphs replace the colour dots (shape is
 the primary cue, measured 38 %/68 % ink separation), and the palette became a
